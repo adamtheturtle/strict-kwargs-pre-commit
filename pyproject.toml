@@ -43,7 +43,7 @@ py-modules = []
 # Test-only; the published wheel stays code-free and carries no dev deps.
 [dependency-groups]
 dev = [
-    "karva==0.0.1a13",
+    "karva==0.0.1a14",
     "mypy==2.4.1",
     "mypy-pytest-parametrize==2026.10.5.1",
     "no-defaults==2026.9.1",
