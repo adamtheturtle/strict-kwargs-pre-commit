@@ -26,6 +26,7 @@ import time
 import tomllib
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, TypeGuard
 
@@ -131,13 +132,25 @@ def _pypi(
     raise AssertionError("unreachable: the final attempt returns or raises")
 
 
-def _version_key(version: str) -> tuple[int, int, int, int]:
+@dataclass(frozen=True, order=True)
+class _VersionKey:
+    """The numeric components of an upstream release version."""
+
+    year: int
+    month: int
+    day: int
+    post: int
+
+
+def _version_key(version: str) -> _VersionKey:
     """Sort key for the upstream calver scheme ``YYYY.M.D`` with optional ``.postN``."""
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\.post(\d+))?", version)
     if match is None:
         raise ValueError(f"unrecognised strict-kwargs version: {version!r}")
     year, month, day, post = match.groups()
-    return (int(year), int(month), int(day), int(post or 0))
+    return _VersionKey(
+        year=int(year), month=int(month), day=int(day), post=int(post or 0)
+    )
 
 
 def _is_usable(files: list[_PyPIFile]) -> bool:
@@ -161,7 +174,7 @@ def _latest_usable(data: _PyPIData) -> str:
     ``info.version`` is not trusted for this: it can name a yanked release, and
     auto-mirroring one would hand every consumer a release PyPI has withdrawn.
     """
-    candidates: list[tuple[tuple[int, int, int, int], str]] = []
+    candidates: list[tuple[_VersionKey, str]] = []
     for version, files in data["releases"].items():
         if not _is_usable(files):
             continue
