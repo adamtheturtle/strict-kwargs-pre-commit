@@ -51,6 +51,15 @@ repos:
         additional_dependencies: [uv==0.11.7]
         types: [python]
         require_serial: true
+      - id: no-tuple-returns
+        name: no-tuple-returns
+        entry: uv run --group=dev no-tuple-returns
+        language: python
+        additional_dependencies: [uv==0.11.7]
+        files: '^(?:update\.py$)'
+        types_or: [python, pyi]
+        stages: [pre-commit]
+        require_serial: true
       - id: mypy
         name: mypy
         entry: uv run --group dev -m mypy
