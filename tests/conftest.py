@@ -103,7 +103,7 @@ class Mirror:
     pyproject: Path
     readme: Path
 
-    def sync(self, argv: list[str], *, data: object = PYPI_FIXTURE) -> int:
+    def sync(self, argv: list[str], *, data: object) -> int:
         """Run the updater with the supplied response body."""
 
         def response(_url: str, *, timeout: int) -> BytesIO:

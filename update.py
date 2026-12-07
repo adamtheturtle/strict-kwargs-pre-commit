@@ -109,7 +109,7 @@ def _is_pypi_data(value: object, /) -> TypeGuard[_PyPIData]:
 class _PyPIResponse(Protocol):
     """The binary response consumed by the release metadata loader."""
 
-    def read(self, size: int = -1, /) -> bytes:
+    def read(self) -> bytes:
         """Read the response body."""
         ...
 
@@ -134,7 +134,7 @@ def _pypi(
     for attempt in range(attempts):
         try:
             with open_response(PYPI_JSON, timeout=30) as response:
-                data: object = json.load(response)
+                data: object = json.loads(s=response.read())
                 if not _is_pypi_data(data):
                     message = "PyPI returned an unexpected project response"
                     raise ValueError(message)

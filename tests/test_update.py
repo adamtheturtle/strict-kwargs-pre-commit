@@ -25,7 +25,7 @@ from tests.conftest import (
 def test_bumps_pyproject(mirror: Mirror) -> None:
     """Both the version and the dependency pin move to the latest release."""
     pyproject = mirror.pyproject
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     text = pyproject.read_text()
     assert 'version = "2026.8.27.post2"' in text
     assert '"strict-kwargs==2026.8.27.post2"' in text
@@ -37,7 +37,7 @@ def test_bumps_readme_rev(mirror: Mirror) -> None:
     This is the bug that left the documented ``rev:`` three months stale.
     """
     readme = mirror.readme
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert "rev: 2026.8.27.post2  # pin to the latest release tag" in readme.read_text()
     assert "2026.8.16" not in readme.read_text()
 
@@ -47,7 +47,7 @@ def test_reports_changed(
     capsys: CaptureFixture,
 ) -> None:
     """A bump prints ``changed=`` -- the string mirror.yml gates publishing on."""
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert capsys.readouterr().out.strip() == "changed=2026.8.27.post2"
 
 
@@ -56,9 +56,9 @@ def test_reports_unchanged_when_in_sync(
     capsys: CaptureFixture,
 ) -> None:
     """A second run is a no-op, so the workflow does not re-tag."""
-    mirror.sync(["update.py"])
+    mirror.sync(["update.py"], data=PYPI_FIXTURE)
     capsys.readouterr()
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert capsys.readouterr().out.strip() == "unchanged=2026.8.27.post2"
 
 
@@ -66,7 +66,7 @@ def test_explicit_version(mirror: Mirror) -> None:
     """An explicit argument pins that version rather than the latest."""
     pyproject = mirror.pyproject
     readme = mirror.readme
-    assert mirror.sync(["update.py", "2026.8.24"]) == 0
+    assert mirror.sync(["update.py", "2026.8.24"], data=PYPI_FIXTURE) == 0
     assert 'version = "2026.8.24"' in pyproject.read_text()
     assert "rev: 2026.8.24" in readme.read_text()
 
@@ -74,7 +74,7 @@ def test_explicit_version(mirror: Mirror) -> None:
 def test_explicit_version_accepts_upstream_tag_form(mirror: Mirror) -> None:
     """``-post.N`` (upstream's git tag form) normalises to PyPI's ``.postN``."""
     pyproject = mirror.pyproject
-    assert mirror.sync(["update.py", "2026.8.27-post.2"]) == 0
+    assert mirror.sync(["update.py", "2026.8.27-post.2"], data=PYPI_FIXTURE) == 0
     assert 'version = "2026.8.27.post2"' in pyproject.read_text()
 
 
@@ -84,7 +84,7 @@ def test_unknown_version_is_rejected(
 ) -> None:
     """A version that is not on PyPI fails before anything is written."""
     pyproject = mirror.pyproject
-    assert mirror.sync(["update.py", "1999.1.1"]) == 1
+    assert mirror.sync(["update.py", "1999.1.1"], data=PYPI_FIXTURE) == 1
     assert "is not on PyPI" in capsys.readouterr().err
     assert 'version = "2026.8.16"' in pyproject.read_text()
 
@@ -183,7 +183,7 @@ def test_verify_catches_version_line_that_stopped_matching(
     )
 
     with karva.raises(SystemExit) as excinfo:
-        mirror.sync(["update.py"])
+        mirror.sync(["update.py"], data=PYPI_FIXTURE)
     assert "sync did not apply cleanly" in str(excinfo.value)
     assert "expected '2026.8.27.post2'" in str(excinfo.value)
 
@@ -200,7 +200,7 @@ def test_verify_catches_dependency_pin_drift(mirror: Mirror) -> None:
     )
 
     with karva.raises(SystemExit) as excinfo:
-        mirror.sync(["update.py"])
+        mirror.sync(["update.py"], data=PYPI_FIXTURE)
     assert "dependency pins" in str(excinfo.value)
 
 
@@ -210,7 +210,7 @@ def test_verify_catches_missing_readme_rev(mirror: Mirror) -> None:
     readme.write_text("# strict-kwargs-pre-commit\n\nNo example here.\n")
 
     with karva.raises(SystemExit) as excinfo:
-        mirror.sync(["update.py"])
+        mirror.sync(["update.py"], data=PYPI_FIXTURE)
     assert "no example config with a 'rev:' line" in str(excinfo.value)
 
 
@@ -231,7 +231,7 @@ def test_failed_verification_writes_nothing(mirror: Mirror) -> None:
     readme_before = readme.read_text()
 
     with karva.raises(SystemExit):
-        mirror.sync(["update.py"])
+        mirror.sync(["update.py"], data=PYPI_FIXTURE)
 
     assert pyproject.read_text() == broken
     assert readme.read_text() == readme_before
@@ -241,7 +241,7 @@ def test_failed_verification_writes_nothing(mirror: Mirror) -> None:
 def test_written_pyproject_is_still_valid_toml(mirror: Mirror) -> None:
     """The rewrite must not corrupt the file it edits with a regex."""
     pyproject = mirror.pyproject
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     parsed = update.tomllib.loads(pyproject.read_text())
     assert parsed["project"]["version"] == "2026.8.27.post2"
     assert parsed["project"]["dependencies"] == ["strict-kwargs==2026.8.27.post2"]
@@ -328,7 +328,7 @@ def test_rewrites_every_readme_rev(mirror: Mirror) -> None:
         + README_TEMPLATE.format(version="2026.8.16")
     )
 
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     text = readme.read_text()
     assert text.count("rev: 2026.8.27.post2") == 2
     assert "2026.8.16" not in text
@@ -357,7 +357,7 @@ def test_mirror_revision_rev_is_left_alone(mirror: Mirror) -> None:
     pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
     readme.write_text(README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
 
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert "rev: 2026.8.27.post2-mirror.1" in readme.read_text()
 
 
@@ -374,7 +374,7 @@ def test_mirror_revision_reports_unchanged(
     pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
     readme.write_text(README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
 
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert capsys.readouterr().out.strip() == "unchanged=2026.8.27.post2"
 
 
@@ -385,7 +385,7 @@ def test_mirror_revision_of_an_older_version_is_replaced(
     readme = mirror.readme
     readme.write_text(README_TEMPLATE.format(version="2026.8.16-mirror.1"))
 
-    assert mirror.sync(["update.py"]) == 0
+    assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert "rev: 2026.8.27.post2" in readme.read_text()
     assert "mirror.1" not in readme.read_text()
 
