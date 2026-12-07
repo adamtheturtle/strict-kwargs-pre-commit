@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Protocol, TypedDict
 
@@ -93,21 +96,30 @@ repos:
 """
 
 
-@karva.fixture
-def mirror(
-    tmp_path: Path,
-    monkeypatch: karva.MockEnv,
-) -> tuple[Path, Path]:
-    """Build a throwaway mirror checkout pinned to 2026.8.16, PyPI stubbed out.
+@dataclass(frozen=True)
+class Mirror:
+    """A temporary checkout paired with synthetic PyPI responses."""
 
-    Returns the ``(pyproject, readme)`` paths. No test touches the network.
-    """
+    pyproject: Path
+    readme: Path
+
+    def sync(self, argv: list[str], *, data: object = PYPI_FIXTURE) -> int:
+        """Run the updater with the supplied response body."""
+
+        def response(_url: str, *, timeout: int) -> BytesIO:
+            del timeout
+            return BytesIO(json.dumps(data).encode())
+
+        return update.sync_mirror(
+            argv, pyproject=self.pyproject, readme=self.readme, open_response=response
+        )
+
+
+@karva.fixture
+def mirror(tmp_path: Path) -> Mirror:
+    """Build a throwaway mirror checkout pinned to 2026.8.16."""
     pyproject = tmp_path / "pyproject.toml"
     readme = tmp_path / "README.md"
     pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.16"))
     readme.write_text(README_TEMPLATE.format(version="2026.8.16"))
-
-    monkeypatch.setattr(update, "PYPROJECT", pyproject)
-    monkeypatch.setattr(update, "README", readme)
-    monkeypatch.setattr(update, "_pypi", lambda **_kwargs: PYPI_FIXTURE)
-    return pyproject, readme
+    return Mirror(pyproject=pyproject, readme=readme)

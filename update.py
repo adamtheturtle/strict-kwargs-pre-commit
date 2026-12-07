@@ -28,10 +28,11 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, NotRequired, TypedDict, TypeGuard
+from typing import TYPE_CHECKING, NotRequired, Protocol, TypedDict, TypeGuard
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
 
 PYPI_JSON = "https://pypi.org/pypi/strict-kwargs/json"
 # A mirror-only fix has no upstream version to be released under, so it is
@@ -105,15 +106,34 @@ def _is_pypi_data(value: object, /) -> TypeGuard[_PyPIData]:
     return all(_is_pypi_files(files) for files in releases.values())
 
 
+class _PyPIResponse(Protocol):
+    """The binary response consumed by the release metadata loader."""
+
+    def read(self, size: int = -1, /) -> bytes:
+        """Read the response body."""
+        ...
+
+
+class OpenResponse(Protocol):
+    """Open a PyPI URL as a context-managed response."""
+
+    def __call__(
+        self, url: str, /, *, timeout: int
+    ) -> AbstractContextManager[_PyPIResponse]:
+        """Open the URL under the specified timeout."""
+        ...
+
+
 def _pypi(
     *,
     attempts: int,
     sleep: Callable[[float], None],
+    open_response: OpenResponse,
 ) -> _PyPIData:
     """Fetch the strict-kwargs release metadata, retrying transient failures."""
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(PYPI_JSON, timeout=30) as response:
+            with open_response(PYPI_JSON, timeout=30) as response:
                 data: object = json.load(response)
                 if not _is_pypi_data(data):
                     message = "PyPI returned an unexpected project response"
@@ -284,9 +304,11 @@ def _verify(target: str, *, pyproject: str, readme: str) -> None:
         raise SystemExit(message)
 
 
-def main(argv: list[str]) -> int:
-    """Sync the mirror to the requested version and report what changed."""
-    data = _pypi(attempts=FETCH_ATTEMPTS, sleep=time.sleep)
+def sync_mirror(
+    argv: list[str], *, pyproject: Path, readme: Path, open_response: OpenResponse
+) -> int:
+    """Sync the selected files using the supplied release metadata source."""
+    data = _pypi(attempts=FETCH_ATTEMPTS, sleep=time.sleep, open_response=open_response)
     if len(argv) > 1:
         target = _normalize_version(argv[1])
         if target not in data["releases"]:
@@ -312,8 +334,8 @@ def main(argv: list[str]) -> int:
                 file=sys.stderr,
             )
 
-    original_pyproject = PYPROJECT.read_text(encoding="utf-8")
-    original_readme = README.read_text(encoding="utf-8")
+    original_pyproject = pyproject.read_text(encoding="utf-8")
+    original_readme = readme.read_text(encoding="utf-8")
     new_pyproject = _rewrite_pyproject(original_pyproject, target)
     new_readme = _rewrite_readme(original_readme, target)
 
@@ -321,8 +343,8 @@ def main(argv: list[str]) -> int:
 
     changed = False
     for path, original, updated in (
-        (PYPROJECT, original_pyproject, new_pyproject),
-        (README, original_readme, new_readme),
+        (pyproject, original_pyproject, new_pyproject),
+        (readme, original_readme, new_readme),
     ):
         if updated != original:
             path.write_text(updated, encoding="utf-8")
@@ -330,6 +352,13 @@ def main(argv: list[str]) -> int:
 
     print(f"{'changed' if changed else 'unchanged'}={target}")
     return 0
+
+
+def main(argv: list[str]) -> int:
+    """Sync this checkout to the requested upstream release."""
+    return sync_mirror(
+        argv, pyproject=PYPROJECT, readme=README, open_response=urllib.request.urlopen
+    )
 
 
 if __name__ == "__main__":
