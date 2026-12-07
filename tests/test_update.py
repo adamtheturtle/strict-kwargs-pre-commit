@@ -339,7 +339,7 @@ def test_verify_catches_a_stale_second_rev() -> None:
     target = "2026.8.27.post2"
     with karva.raises(SystemExit) as excinfo:
         update._verify(
-            target,
+            target=target,
             pyproject=PYPROJECT_TEMPLATE.format(version=target),
             readme=README_TEMPLATE.format(version=target) + "\n    rev: 1999.1.1\n",
         )
@@ -398,7 +398,7 @@ def test_verify_rejects_an_unrelated_mirror_revision() -> None:
     """
     with karva.raises(SystemExit) as excinfo:
         update._verify(
-            "2026.8.27.post2",
+            target="2026.8.27.post2",
             pyproject=PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"),
             readme=README_TEMPLATE.format(version="1999.1.1-mirror.1"),
         )
