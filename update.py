@@ -152,7 +152,7 @@ def _pypi(
     raise AssertionError("unreachable: the final attempt returns or raises")
 
 
-@dataclass(frozen=True, order=True)
+@dataclass(frozen=True, order=True, kw_only=True)
 class _VersionKey:
     """The numeric components of an upstream release version."""
 
