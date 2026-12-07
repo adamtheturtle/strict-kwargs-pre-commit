@@ -78,6 +78,15 @@ repos:
         types_or: [python, pyi]
         stages: [pre-commit]
         require_serial: true
+      - id: strict-kwargs
+        name: strict-kwargs
+        entry: strict-kwargs check
+        language: python
+        additional_dependencies: [strict-kwargs==2026.12.7.post3]
+        files: '^update\.py$'
+        types: [python]
+        stages: [pre-commit]
+        require_serial: true
       - id: mypy
         name: mypy
         entry: uv run --group dev -m mypy
