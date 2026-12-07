@@ -106,3 +106,12 @@ dependency-groups.dev = { requires-python = "<3.16" }
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.pydoclint]
+allow-init-docstring = true
+arg-type-hints-in-docstring = false
+check-class-attributes = false
+check-return-types = false
+check-yield-types = false
+skip-checking-private-functions = true
+style = "google"
