@@ -15,7 +15,7 @@ Add this to your project's `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/adamtheturtle/strict-kwargs-pre-commit
-    rev: 2026.12.7.post2  # pin to the latest release tag
+    rev: 2026.12.7.post3  # pin to the latest release tag
     hooks:
       - id: strict-kwargs
 ```
@@ -56,7 +56,7 @@ Pin it for reproducible results across machines and over time:
 ```yaml
 repos:
   - repo: https://github.com/adamtheturtle/strict-kwargs-pre-commit
-    rev: 2026.12.7.post2
+    rev: 2026.12.7.post3
     hooks:
       - id: strict-kwargs
         additional_dependencies: ["ty==0.0.75"]
