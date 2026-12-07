@@ -42,6 +42,7 @@ py-modules = []
 
 # Test-only; the published wheel stays code-free and carries no dev deps.
 [dependency-groups]
+format-dedent = ["format-dedent==0.2.0"]
 dev = [
     "karva==0.0.1a14",
     "mypy==2.4.1",
@@ -95,6 +96,9 @@ files = ["update.py", "tests"]
 plugins = ["mypy_pytest_parametrize"]
 
 [tool.uv]
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 # Karva alpha.13 supports Python 3.10 through 3.15.
 dependency-groups.dev = { requires-python = "<3.16" }
 
