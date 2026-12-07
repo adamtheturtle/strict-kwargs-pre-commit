@@ -14,6 +14,16 @@ repos:
       - id: mixed-line-ending
       - id: trailing-whitespace
 
+  - repo: local
+    hooks:
+      - id: format-dedent
+        name: Format multiline strings with dedent
+        entry: uv tool run --python 3.14 --from git+https://github.com/adamtheturtle/format-dedent.git@3cb0f30cf028725f32b8dcd11151e69f997f108e format-dedent --add-dedent --write --keyword-argument --line-length 88
+        language: python
+        additional_dependencies: [uv==0.11.7]
+        types: [python]
+        files: '\.py$'
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
