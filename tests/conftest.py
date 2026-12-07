@@ -111,7 +111,10 @@ class Mirror:
             return BytesIO(json.dumps(data).encode())
 
         return update.sync_mirror(
-            argv, pyproject=self.pyproject, readme=self.readme, open_response=response
+            argv=argv,
+            pyproject=self.pyproject,
+            readme=self.readme,
+            open_response=response,
         )
 
 

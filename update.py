@@ -152,7 +152,7 @@ def _pypi(
     raise AssertionError("unreachable: the final attempt returns or raises")
 
 
-@dataclass(frozen=True, order=True)
+@dataclass(frozen=True, order=True, kw_only=True)
 class _VersionKey:
     """The numeric components of an upstream release version."""
 
@@ -162,9 +162,9 @@ class _VersionKey:
     post: int
 
 
-def _version_key(version: str) -> _VersionKey:
+def _version_key(version: str, /) -> _VersionKey:
     """Sort key for the upstream calver scheme ``YYYY.M.D`` with optional ``.postN``."""
-    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\.post(\d+))?", version)
+    match = re.fullmatch(pattern=r"(\d+)\.(\d+)\.(\d+)(?:\.post(\d+))?", string=version)
     if match is None:
         raise ValueError(f"unrecognised strict-kwargs version: {version!r}")
     year, month, day, post = match.groups()
@@ -173,12 +173,12 @@ def _version_key(version: str) -> _VersionKey:
     )
 
 
-def _is_usable(files: list[_PyPIFile]) -> bool:
+def _is_usable(*, files: list[_PyPIFile]) -> bool:
     """Whether a release has files and none of them are yanked."""
     return bool(files) and not all(file.get("yanked", False) for file in files)
 
 
-def _yank_reason(files: list[_PyPIFile]) -> str:
+def _yank_reason(*, files: list[_PyPIFile]) -> str:
     """Return the first stated yank reason for a release, or a placeholder."""
     for file in files:
         reason = file.get("yanked_reason")
@@ -188,7 +188,7 @@ def _yank_reason(files: list[_PyPIFile]) -> str:
     return "no reason given"
 
 
-def _latest_usable(data: _PyPIData) -> str:
+def _latest_usable(*, data: _PyPIData) -> str:
     """Return the newest release that is neither yanked nor file-less.
 
     ``info.version`` is not trusted for this: it can name a yanked release, and
@@ -196,7 +196,7 @@ def _latest_usable(data: _PyPIData) -> str:
     """
     candidates: list[tuple[_VersionKey, str]] = []
     for version, files in data["releases"].items():
-        if not _is_usable(files):
+        if not _is_usable(files=files):
             continue
         try:
             key = _version_key(version)
@@ -212,29 +212,29 @@ def _latest_usable(data: _PyPIData) -> str:
     return max(candidates)[1]
 
 
-def _normalize_version(version: str) -> str:
+def _normalize_version(*, version: str) -> str:
     # GitHub tags use -post.N syntax; PyPI normalises to .postN
-    return re.sub(r"-post\.(\d+)$", r".post\1", version)
+    return re.sub(pattern=r"-post\.(\d+)$", repl=r".post\1", string=version)
 
 
-def _rewrite_pyproject(text: str, target: str) -> str:
+def _rewrite_pyproject(*, text: str, target: str) -> str:
     """Return ``text`` with the version and the dependency pin set to ``target``."""
     updated = re.sub(
-        r'^version = ".*"$',
-        f'version = "{target}"',
-        text,
+        pattern=r'^version = ".*"$',
+        repl=f'version = "{target}"',
+        string=text,
         count=1,
         flags=re.MULTILINE,
     )
     return re.sub(
-        r'"strict-kwargs==.*"',
-        f'"strict-kwargs=={target}"',
-        updated,
+        pattern=r'"strict-kwargs==.*"',
+        repl=f'"strict-kwargs=={target}"',
+        string=updated,
         count=1,
     )
 
 
-def _rewrite_readme(text: str, target: str) -> str:
+def _rewrite_readme(*, text: str, target: str) -> str:
     """Return ``text`` with every example config's ``rev:`` set to ``target``.
 
     Every ``rev:``, not just the first: the README carries more than one
@@ -245,20 +245,22 @@ def _rewrite_readme(text: str, target: str) -> str:
     a consumer pins is exactly ``target`` -- no ``-post.N`` translation needed
     here, unlike upstream (see ``_normalize_version``).
     """
-    already_current = re.compile(re.escape(target) + MIRROR_REVISION)
+    already_current = re.compile(pattern=re.escape(pattern=target) + MIRROR_REVISION)
 
-    def replace(match: re.Match[str]) -> str:
+    def replace(match: re.Match[str], /) -> str:
         # Leave a mirror revision of `target` alone: it is *newer* than the
         # bare version, so rewriting it would point the README back at an
         # older tag and report a spurious change.
-        if already_current.fullmatch(match.group(2)):
+        if already_current.fullmatch(string=match.group(2)):
             return match.group(0)
         return f"{match.group(1)}{target}"
 
-    return re.sub(r"^(\s*rev: )(\S+)", replace, text, flags=re.MULTILINE)
+    return re.sub(
+        pattern=r"^(\s*rev: )(\S+)", repl=replace, string=text, flags=re.MULTILINE
+    )
 
 
-def _verify(target: str, *, pyproject: str, readme: str) -> None:
+def _verify(*, target: str, pyproject: str, readme: str) -> None:
     """Confirm the rewritten contents parse and carry ``target``.
 
     Both rewrites are regex substitutions, which fail silently by simply not
@@ -290,11 +292,11 @@ def _verify(target: str, *, pyproject: str, readme: str) -> None:
             f"pyproject.toml dependency pins are {pins!r}, expected [{expected_pin!r}]",
         )
 
-    revs = re.findall(r"^\s*rev: (\S+)", readme, flags=re.MULTILINE)
-    acceptable = re.compile(re.escape(target) + MIRROR_REVISION)
+    revs = re.findall(pattern=r"^\s*rev: (\S+)", string=readme, flags=re.MULTILINE)
+    acceptable = re.compile(pattern=re.escape(pattern=target) + MIRROR_REVISION)
     if not revs:
         problems.append("README has no example config with a 'rev:' line")
-    elif stale := sorted({rev for rev in revs if not acceptable.fullmatch(rev)}):
+    elif stale := sorted({rev for rev in revs if not acceptable.fullmatch(string=rev)}):
         problems.append(f"README rev: lines still pin {stale}, expected {target!r}")
 
     if problems:
@@ -305,12 +307,12 @@ def _verify(target: str, *, pyproject: str, readme: str) -> None:
 
 
 def sync_mirror(
-    argv: list[str], *, pyproject: Path, readme: Path, open_response: OpenResponse
+    *, argv: list[str], pyproject: Path, readme: Path, open_response: OpenResponse
 ) -> int:
     """Sync the selected files using the supplied release metadata source."""
     data = _pypi(attempts=FETCH_ATTEMPTS, sleep=time.sleep, open_response=open_response)
     if len(argv) > 1:
-        target = _normalize_version(argv[1])
+        target = _normalize_version(version=argv[1])
         if target not in data["releases"]:
             available = ", ".join(sorted(data["releases"]))
             message = (
@@ -318,15 +320,16 @@ def sync_mirror(
             )
             print(message, file=sys.stderr)
             return 1
-        if not _is_usable(data["releases"][target]):
+        if not _is_usable(files=data["releases"][target]):
             message = (
                 f"error: strict-kwargs {target} is yanked on PyPI "
-                f"({_yank_reason(data['releases'][target])}); refusing to mirror it"
+                f"({_yank_reason(files=data['releases'][target])}); "
+                "refusing to mirror it"
             )
             print(message, file=sys.stderr)
             return 1
     else:
-        target = _latest_usable(data)
+        target = _latest_usable(data=data)
         if target != data["info"]["version"]:
             print(
                 f"warning: skipping yanked release {data['info']['version']}; "
@@ -336,10 +339,10 @@ def sync_mirror(
 
     original_pyproject = pyproject.read_text(encoding="utf-8")
     original_readme = readme.read_text(encoding="utf-8")
-    new_pyproject = _rewrite_pyproject(original_pyproject, target)
-    new_readme = _rewrite_readme(original_readme, target)
+    new_pyproject = _rewrite_pyproject(text=original_pyproject, target=target)
+    new_readme = _rewrite_readme(text=original_readme, target=target)
 
-    _verify(target, pyproject=new_pyproject, readme=new_readme)
+    _verify(target=target, pyproject=new_pyproject, readme=new_readme)
 
     changed = False
     for path, original, updated in (
@@ -347,19 +350,22 @@ def sync_mirror(
         (readme, original_readme, new_readme),
     ):
         if updated != original:
-            path.write_text(updated, encoding="utf-8")
+            path.write_text(data=updated, encoding="utf-8")
             changed = True
 
     print(f"{'changed' if changed else 'unchanged'}={target}")
     return 0
 
 
-def main(argv: list[str]) -> int:
+def main(*, argv: list[str]) -> int:
     """Sync this checkout to the requested upstream release."""
     return sync_mirror(
-        argv, pyproject=PYPROJECT, readme=README, open_response=urllib.request.urlopen
+        argv=argv,
+        pyproject=PYPROJECT,
+        readme=README,
+        open_response=urllib.request.urlopen,
     )
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    raise SystemExit(main(argv=sys.argv))
