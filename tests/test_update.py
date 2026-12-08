@@ -22,7 +22,7 @@ from tests.conftest import (
 )
 
 
-def test_bumps_pyproject(mirror: Mirror) -> None:
+def test_bumps_pyproject(*, mirror: Mirror) -> None:
     """Both the version and the dependency pin move to the latest release."""
     pyproject = mirror.pyproject
     assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
@@ -31,7 +31,7 @@ def test_bumps_pyproject(mirror: Mirror) -> None:
     assert '"strict-kwargs==2026.8.27.post2"' in text
 
 
-def test_bumps_readme_rev(mirror: Mirror) -> None:
+def test_bumps_readme_rev(*, mirror: Mirror) -> None:
     """Regression test for #6: the README example rev syncs with pyproject.
 
     This is the bug that left the documented ``rev:`` three months stale.
@@ -43,6 +43,7 @@ def test_bumps_readme_rev(mirror: Mirror) -> None:
 
 
 def test_reports_changed(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -52,6 +53,7 @@ def test_reports_changed(
 
 
 def test_reports_unchanged_when_in_sync(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -62,7 +64,7 @@ def test_reports_unchanged_when_in_sync(
     assert capsys.readouterr().out.strip() == "unchanged=2026.8.27.post2"
 
 
-def test_explicit_version(mirror: Mirror) -> None:
+def test_explicit_version(*, mirror: Mirror) -> None:
     """An explicit argument pins that version rather than the latest."""
     pyproject = mirror.pyproject
     readme = mirror.readme
@@ -71,7 +73,7 @@ def test_explicit_version(mirror: Mirror) -> None:
     assert "rev: 2026.8.24" in readme.read_text()
 
 
-def test_explicit_version_accepts_upstream_tag_form(mirror: Mirror) -> None:
+def test_explicit_version_accepts_upstream_tag_form(*, mirror: Mirror) -> None:
     """``-post.N`` (upstream's git tag form) normalises to PyPI's ``.postN``."""
     pyproject = mirror.pyproject
     assert mirror.sync(["update.py", "2026.8.27-post.2"], data=PYPI_FIXTURE) == 0
@@ -79,6 +81,7 @@ def test_explicit_version_accepts_upstream_tag_form(mirror: Mirror) -> None:
 
 
 def test_unknown_version_is_rejected(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -90,6 +93,7 @@ def test_unknown_version_is_rejected(
 
 
 def test_refuses_explicitly_named_yanked_release(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -110,6 +114,7 @@ def test_refuses_explicitly_named_yanked_release(
 
 
 def test_skips_yanked_latest_release(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -128,6 +133,7 @@ def test_skips_yanked_latest_release(
 
 
 def test_release_with_no_files_is_skipped(
+    *,
     mirror: Mirror,
 ) -> None:
     """A registered version with no uploaded files cannot be installed."""
@@ -141,15 +147,15 @@ def test_release_with_no_files_is_skipped(
 
 
 @karva.tags.parametrize(
-    ("versions", "expected"),
-    [
+    arg_names=("versions", "expected"),
+    arg_values=[
         (["2026.8.16", "2026.12.1"], "2026.12.1"),
         (["2026.8.27", "2026.8.27.post2"], "2026.8.27.post2"),
         (["2026.8.27.post2", "2026.8.27.post10"], "2026.8.27.post10"),
         (["2025.12.31", "2026.1.1"], "2026.1.1"),
     ],
 )
-def test_version_ordering(versions: list[str], expected: str) -> None:
+def test_version_ordering(*, versions: list[str], expected: str) -> None:
     """Calver is ordered numerically, not lexically.
 
     A string sort would put ``2026.12.1`` before ``2026.8.16`` and
@@ -160,11 +166,12 @@ def test_version_ordering(versions: list[str], expected: str) -> None:
 
 def test_unparseable_version_is_skipped() -> None:
     """A version outside the documented calver scheme is not ranked."""
-    with karva.raises(ValueError, match="unrecognised"):
+    with karva.raises(expected_exception=ValueError, match="unrecognised"):
         update._version_key("1.0.0rc1")
 
 
 def test_verify_catches_version_line_that_stopped_matching(
+    *,
     mirror: Mirror,
     capsys: CaptureFixture,
 ) -> None:
@@ -175,46 +182,46 @@ def test_verify_catches_version_line_that_stopped_matching(
     """
     pyproject = mirror.pyproject
     pyproject.write_text(
-        PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
+        data=PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
             'version = "2026.8.16"',
             'version="2026.8.16"',
             1,
         ),
     )
 
-    with karva.raises(SystemExit) as excinfo:
+    with karva.raises(expected_exception=SystemExit) as excinfo:
         mirror.sync(["update.py"], data=PYPI_FIXTURE)
-    assert "sync did not apply cleanly" in str(excinfo.value)
-    assert "expected '2026.8.27.post2'" in str(excinfo.value)
+    assert "sync did not apply cleanly" in str(object=excinfo.value)
+    assert "expected '2026.8.27.post2'" in str(object=excinfo.value)
 
 
-def test_verify_catches_dependency_pin_drift(mirror: Mirror) -> None:
+def test_verify_catches_dependency_pin_drift(*, mirror: Mirror) -> None:
     """A bumped version with an unbumped pin would ship a mismatched wheel."""
     pyproject = mirror.pyproject
     pyproject.write_text(
-        PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
+        data=PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
             '"strict-kwargs==2026.8.16"',
             '"strict-kwargs>=2026.8.16"',
             1,
         ),
     )
 
-    with karva.raises(SystemExit) as excinfo:
+    with karva.raises(expected_exception=SystemExit) as excinfo:
         mirror.sync(["update.py"], data=PYPI_FIXTURE)
-    assert "dependency pins" in str(excinfo.value)
+    assert "dependency pins" in str(object=excinfo.value)
 
 
-def test_verify_catches_missing_readme_rev(mirror: Mirror) -> None:
+def test_verify_catches_missing_readme_rev(*, mirror: Mirror) -> None:
     """A README whose example config lost its ``rev:`` line fails the run."""
     readme = mirror.readme
-    readme.write_text("# strict-kwargs-pre-commit\n\nNo example here.\n")
+    readme.write_text(data="# strict-kwargs-pre-commit\n\nNo example here.\n")
 
-    with karva.raises(SystemExit) as excinfo:
+    with karva.raises(expected_exception=SystemExit) as excinfo:
         mirror.sync(["update.py"], data=PYPI_FIXTURE)
-    assert "no example config with a 'rev:' line" in str(excinfo.value)
+    assert "no example config with a 'rev:' line" in str(object=excinfo.value)
 
 
-def test_failed_verification_writes_nothing(mirror: Mirror) -> None:
+def test_failed_verification_writes_nothing(*, mirror: Mirror) -> None:
     """A rejected sync leaves every file exactly as it was.
 
     Verification runs on the candidate strings, so a half-applied bump is
@@ -227,10 +234,10 @@ def test_failed_verification_writes_nothing(mirror: Mirror) -> None:
         'version="2026.8.16"',
         1,
     )
-    pyproject.write_text(broken)
+    pyproject.write_text(data=broken)
     readme_before = readme.read_text()
 
-    with karva.raises(SystemExit):
+    with karva.raises(expected_exception=SystemExit):
         mirror.sync(["update.py"], data=PYPI_FIXTURE)
 
     assert pyproject.read_text() == broken
@@ -238,7 +245,7 @@ def test_failed_verification_writes_nothing(mirror: Mirror) -> None:
     assert "2026.8.16" in readme_before
 
 
-def test_written_pyproject_is_still_valid_toml(mirror: Mirror) -> None:
+def test_written_pyproject_is_still_valid_toml(*, mirror: Mirror) -> None:
     """The rewrite must not corrupt the file it edits with a regex."""
     pyproject = mirror.pyproject
     assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
@@ -248,6 +255,7 @@ def test_written_pyproject_is_still_valid_toml(mirror: Mirror) -> None:
 
 
 def test_fetch_retries_transient_failures(
+    *,
     capsys: CaptureFixture,
 ) -> None:
     """Regression test for #18: a blip retries instead of failing the cron."""
@@ -256,12 +264,12 @@ def test_fetch_retries_transient_failures(
     def flaky(*args: object, **kwargs: object) -> Never:
         attempts.append(1)
         if len(attempts) < 3:
-            raise urllib.error.URLError("connection reset")
+            raise urllib.error.URLError(reason="connection reset")
         raise AssertionError("should not be reached in this test")
 
     slept: list[float] = []
 
-    with karva.raises(AssertionError, match="should not be reached"):
+    with karva.raises(expected_exception=AssertionError, match="should not be reached"):
         update._pypi(
             attempts=update.FETCH_ATTEMPTS, sleep=slept.append, open_response=flaky
         )
@@ -275,10 +283,10 @@ def test_fetch_gives_up_after_the_last_attempt() -> None:
     """Persistent failure still raises rather than looping forever."""
 
     def always_fails(*args: object, **kwargs: object) -> Never:
-        raise urllib.error.URLError("down")
+        raise urllib.error.URLError(reason="down")
 
-    with karva.raises(urllib.error.URLError):
-        update._pypi(attempts=2, sleep=lambda _: None, open_response=always_fails)
+    with karva.raises(expected_exception=urllib.error.URLError):
+        update._pypi(attempts=2, sleep=lambda _, /: None, open_response=always_fails)
 
 
 def test_fetch_retries_malformed_json() -> None:
@@ -287,16 +295,16 @@ def test_fetch_retries_malformed_json() -> None:
 
     def bad_json(*args: object, **kwargs: object) -> Never:
         calls.append(1)
-        raise json.JSONDecodeError("truncated", "", 0)
+        raise json.JSONDecodeError(msg="truncated", doc="", pos=0)
 
-    with karva.raises(json.JSONDecodeError):
-        update._pypi(attempts=2, sleep=lambda _: None, open_response=bad_json)
+    with karva.raises(expected_exception=json.JSONDecodeError):
+        update._pypi(attempts=2, sleep=lambda _, /: None, open_response=bad_json)
     assert len(calls) == 2
 
 
 @karva.tags.parametrize(
-    "payload",
-    [
+    arg_names="payload",
+    arg_values=[
         [],
         {
             "info": {"version": "2026.8.27.post2"},
@@ -315,7 +323,7 @@ def test_main_rejects_unexpected_pypi_json(*, payload: object, mirror: Mirror) -
         mirror.sync(["update.py"], data=payload)
 
 
-def test_rewrites_every_readme_rev(mirror: Mirror) -> None:
+def test_rewrites_every_readme_rev(*, mirror: Mirror) -> None:
     """The README carries more than one example config; all of them sync.
 
     Rewriting only the first would leave the later examples pinning a stale
@@ -323,7 +331,7 @@ def test_rewrites_every_readme_rev(mirror: Mirror) -> None:
     """
     readme = mirror.readme
     readme.write_text(
-        README_TEMPLATE.format(version="2026.8.16")
+        data=README_TEMPLATE.format(version="2026.8.16")
         + "\n"
         + README_TEMPLATE.format(version="2026.8.16")
     )
@@ -337,16 +345,16 @@ def test_rewrites_every_readme_rev(mirror: Mirror) -> None:
 def test_verify_catches_a_stale_second_rev() -> None:
     """A candidate with one stale rev fails verification."""
     target = "2026.8.27.post2"
-    with karva.raises(SystemExit) as excinfo:
+    with karva.raises(expected_exception=SystemExit) as excinfo:
         update._verify(
             target=target,
             pyproject=PYPROJECT_TEMPLATE.format(version=target),
             readme=README_TEMPLATE.format(version=target) + "\n    rev: 1999.1.1\n",
         )
-    assert "still pin ['1999.1.1']" in str(excinfo.value)
+    assert "still pin ['1999.1.1']" in str(object=excinfo.value)
 
 
-def test_mirror_revision_rev_is_left_alone(mirror: Mirror) -> None:
+def test_mirror_revision_rev_is_left_alone(*, mirror: Mirror) -> None:
     """A `-mirror.N` rev is newer than the bare version, so syncing keeps it.
 
     Rewriting it to the bare version would point the README back at an older
@@ -354,15 +362,15 @@ def test_mirror_revision_rev_is_left_alone(mirror: Mirror) -> None:
     """
     pyproject = mirror.pyproject
     readme = mirror.readme
-    pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
-    readme.write_text(README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
+    pyproject.write_text(data=PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
+    readme.write_text(data=README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
 
     assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert "rev: 2026.8.27.post2-mirror.1" in readme.read_text()
 
 
 def test_mirror_revision_reports_unchanged(
-    mirror: Mirror, capsys: CaptureFixture
+    *, mirror: Mirror, capsys: CaptureFixture
 ) -> None:
     """The daily cron must stay quiet after a mirror-only re-release.
 
@@ -371,19 +379,20 @@ def test_mirror_revision_reports_unchanged(
     """
     pyproject = mirror.pyproject
     readme = mirror.readme
-    pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
-    readme.write_text(README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
+    pyproject.write_text(data=PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"))
+    readme.write_text(data=README_TEMPLATE.format(version="2026.8.27.post2-mirror.1"))
 
     assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert capsys.readouterr().out.strip() == "unchanged=2026.8.27.post2"
 
 
 def test_mirror_revision_of_an_older_version_is_replaced(
+    *,
     mirror: Mirror,
 ) -> None:
     """A mirror revision of a *superseded* version is still stale."""
     readme = mirror.readme
-    readme.write_text(README_TEMPLATE.format(version="2026.8.16-mirror.1"))
+    readme.write_text(data=README_TEMPLATE.format(version="2026.8.16-mirror.1"))
 
     assert mirror.sync(["update.py"], data=PYPI_FIXTURE) == 0
     assert "rev: 2026.8.27.post2" in readme.read_text()
@@ -396,10 +405,10 @@ def test_verify_rejects_an_unrelated_mirror_revision() -> None:
     Takes no fixture: `_verify` is pure, so the candidate contents are passed
     directly rather than staged on disk.
     """
-    with karva.raises(SystemExit) as excinfo:
+    with karva.raises(expected_exception=SystemExit) as excinfo:
         update._verify(
             target="2026.8.27.post2",
             pyproject=PYPROJECT_TEMPLATE.format(version="2026.8.27.post2"),
             readme=README_TEMPLATE.format(version="1999.1.1-mirror.1"),
         )
-    assert "still pin ['1999.1.1-mirror.1']" in str(excinfo.value)
+    assert "still pin ['1999.1.1-mirror.1']" in str(object=excinfo.value)

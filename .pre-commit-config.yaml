@@ -83,7 +83,7 @@ repos:
         entry: strict-kwargs check
         language: python
         additional_dependencies: [strict-kwargs==2026.12.7.post4]
-        files: '^update\.py$'
+        files: '^(?:update\.py$|tests/)'
         types: [python]
         stages: [pre-commit]
         require_serial: true
