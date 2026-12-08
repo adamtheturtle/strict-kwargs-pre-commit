@@ -52,6 +52,8 @@ dev = [
     "patch-linter==1.0.0",
     "pydoclint==0.12.0",
 ]
+# The prek hook installs only this group to run Fixit without the dev dependencies.
+fixit = ["fixit==2.2.1"]
 
 [tool.ruff]
 line-length = 88
@@ -118,3 +120,10 @@ style = "google"
 
 [tool.strict_kwargs]
 select = [ "ALL" ]
+
+[tool.fixit]
+disable = ["fixit.rules"]
+enable = [
+    "fixit.rules:NoNamedTuple",
+    "fixit.rules.extra:ExplicitFrozenDataclass",
+]

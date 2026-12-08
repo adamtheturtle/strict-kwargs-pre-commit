@@ -104,3 +104,13 @@ repos:
         pass_filenames: false
         additional_dependencies: ["uv==0.11.7"]
         stages: ["pre-commit"]
+
+  - repo: local
+    hooks:
+      - id: fixit
+        name: Check Python code with Fixit
+        entry: uv run --isolated --only-group fixit fixit lint update.py
+        language: python
+        pass_filenames: false
+        additional_dependencies: ["uv==0.11.7"]
+        stages: [pre-commit]
