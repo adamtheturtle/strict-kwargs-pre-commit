@@ -96,19 +96,19 @@ repos:
 """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Mirror:
     """A temporary checkout paired with synthetic PyPI responses."""
 
     pyproject: Path
     readme: Path
 
-    def sync(self, argv: list[str], *, data: object) -> int:
+    def sync(self, argv: list[str], /, *, data: object) -> int:
         """Run the updater with the supplied response body."""
 
-        def response(_url: str, *, timeout: int) -> BytesIO:
+        def response(_url: str, /, *, timeout: int) -> BytesIO:
             del timeout
-            return BytesIO(json.dumps(data).encode())
+            return BytesIO(initial_bytes=json.dumps(obj=data).encode())
 
         return update.sync_mirror(
             argv=argv,
@@ -119,10 +119,10 @@ class Mirror:
 
 
 @karva.fixture
-def mirror(tmp_path: Path) -> Mirror:
+def mirror(*, tmp_path: Path) -> Mirror:
     """Build a throwaway mirror checkout pinned to 2026.8.16."""
     pyproject = tmp_path / "pyproject.toml"
     readme = tmp_path / "README.md"
-    pyproject.write_text(PYPROJECT_TEMPLATE.format(version="2026.8.16"))
-    readme.write_text(README_TEMPLATE.format(version="2026.8.16"))
+    pyproject.write_text(data=PYPROJECT_TEMPLATE.format(version="2026.8.16"))
+    readme.write_text(data=README_TEMPLATE.format(version="2026.8.16"))
     return Mirror(pyproject=pyproject, readme=readme)
