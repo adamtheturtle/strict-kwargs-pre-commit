@@ -60,7 +60,6 @@ repos:
         language: python
         additional_dependencies: [uv==0.11.7]
         types: [python]
-        files: '^(tests/.*\.py|conftest\.py)$'
         stages: [pre-commit]
       - id: no-defaults
         name: no-defaults
