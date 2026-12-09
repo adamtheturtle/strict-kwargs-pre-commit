@@ -8,8 +8,8 @@
 # by `.github/workflows/mirror.yml`). Consumers pin the matching git tag via
 # `rev:` in their `.pre-commit-config.yaml`.
 [build-system]
-requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
+requires = [ "setuptools>=61" ]
 
 [project]
 name = "strict-kwargs-pre-commit"
@@ -32,17 +32,11 @@ classifiers = [
 dependencies = [
     "strict-kwargs==2026.12.7.post3",
 ]
-
 urls.Source = "https://github.com/adamtheturtle/strict-kwargs-pre-commit"
 urls.Upstream = "https://github.com/adamtheturtle/strict-kwargs"
 
-[tool.setuptools]
-# No modules: build an empty wheel that exists only to carry the dependency.
-py-modules = []
-
 # Test-only; the published wheel stays code-free and carries no dev deps.
 [dependency-groups]
-format-dedent = ["format-dedent==0.2.0"]
 dev = [
     "karva==0.0.1a14",
     "mypy==2.4.1",
@@ -51,63 +45,52 @@ dev = [
     "no-tuple-returns==2026.12.7",
     "patch-linter==1.0.0",
     "pydoclint==0.12.0",
+    "pyproject-fmt==2.31.4",
 ]
 # The prek hook installs only this group to run Fixit without the dev dependencies.
-fixit = ["fixit==2.2.1"]
+fixit = [ "fixit==2.2.1" ]
+format-dedent = [ "format-dedent==0.2.0" ]
+
+[tool.setuptools]
+# No modules: build an empty wheel that exists only to carry the dependency.
+py-modules = []
+
+[tool.uv]
+# Karva alpha.13 supports Python 3.10 through 3.15.
+dependency-groups.dev = { requires-python = "<3.16" }
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 
 [tool.ruff]
 line-length = 88
-
-[tool.ruff.lint]
-select = ["ALL"]
-external = ["NOD"]
-ignore = [
-    # Conflicting docstring conventions; pick one of each pair.
-    "D203",
-    "D213",
-    # `update.py` is a CLI: stdout and stderr are its interface.
-    "T201",
-    # This repo carries no per-file copyright headers.
-    "CPY001",
-    # Exception messages read fine inline; the indirection these ask for
-    # makes short scripts harder to follow, not easier.
-    "EM101",
-    "EM102",
-    "TRY003",
-    # Assertions are how tests assert.
-    "S101",
+lint.select = [ "ALL" ]
+lint.ignore = [
     # Ruff's own advice when the formatter is in use: COM812 adds trailing
     # commas that the formatter then removes, so `ruff check --fix` and
     # `ruff format` fight each other and pre-commit never converges.
     "COM812",
+    # This repo carries no per-file copyright headers.
+    "CPY001",
+    # Conflicting docstring conventions; pick one of each pair.
+    "D203",
+    "D213",
+    # Exception messages read fine inline; the indirection these ask for
+    # makes short scripts harder to follow, not easier.
+    "EM101",
+    "EM102",
+    # Assertions are how tests assert.
+    "S101",
+    # `update.py` is a CLI: stdout and stderr are its interface.
+    "T201",
+    "TRY003",
 ]
-flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
-
-[tool.ruff.lint.per-file-ignores]
 # Tests reach into private helpers deliberately; stub callables must accept
 # the arguments of what they replace without using them; the suite is not a
 # package.
-"tests/*" = ["SLF001", "PLR2004", "INP001", "ARG001", "TC003"]
-
-[tool.karva.profile.default]
-src.include = ["tests"]
-test.strict-tags = true
-
-[tool.mypy]
-show_traceback = true
-files = ["update.py", "tests"]
-plugins = ["mypy_pytest_parametrize"]
-
-[tool.uv]
-# Remove this source override when the fix ships on PyPI.
-# https://github.com/15r10nk/format-dedent/issues/6
-sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
-# Karva alpha.13 supports Python 3.10 through 3.15.
-dependency-groups.dev = { requires-python = "<3.16" }
-
-[tool.no_defaults]
-private_only = true
-per_file_enforcement."tests/**" = "all"
+lint.per-file-ignores."tests/*" = [ "ARG001", "INP001", "PLR2004", "SLF001", "TC003" ]
+lint.external = [ "NOD" ]
+lint.flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
 
 [tool.pydoclint]
 arg-type-hints-in-docstring = false
@@ -118,11 +101,29 @@ include-stub-files = true
 should-declare-assert-error-if-assert-statement-exists = true
 style = "google"
 
+[tool.pyproject-fmt]
+indent = 4
+keep_full_version = true
+max_supported_python = "3.15"
+
+[tool.mypy]
+files = [ "tests", "update.py" ]
+plugins = [ "mypy_pytest_parametrize" ]
+show_traceback = true
+
+[tool.karva]
+profile.default.src.include = [ "tests" ]
+profile.default.test.strict-tags = true
+
+[tool.no_defaults]
+private_only = true
+per_file_enforcement."tests/**" = "all"
+
 [tool.strict_kwargs]
 select = [ "ALL" ]
 
 [tool.fixit]
-disable = ["fixit.rules"]
+disable = [ "fixit.rules" ]
 enable = [
     "fixit.rules:NoNamedTuple",
     "fixit.rules.extra:ExplicitFrozenDataclass",
