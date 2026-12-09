@@ -54,6 +54,13 @@ repos:
 
   - repo: local
     hooks:
+      - id: pyproject-fmt
+        name: Format pyproject.toml
+        entry: uv run --group=dev pyproject-fmt
+        language: python
+        additional_dependencies: [uv==0.13.10]
+        types: [toml]
+        files: '^pyproject\.toml$'
       - id: patch-linter
         name: Check tests for patching
         entry: uv run --group=dev patch-linter
