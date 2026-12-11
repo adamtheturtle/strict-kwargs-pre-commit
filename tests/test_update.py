@@ -185,7 +185,7 @@ def test_verify_catches_version_line_that_stopped_matching(
         data=PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
             'version = "2026.8.16"',
             'version="2026.8.16"',
-            1,
+            count=1,
         ),
     )
 
@@ -202,7 +202,7 @@ def test_verify_catches_dependency_pin_drift(*, mirror: Mirror) -> None:
         data=PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
             '"strict-kwargs==2026.8.16"',
             '"strict-kwargs>=2026.8.16"',
-            1,
+            count=1,
         ),
     )
 
@@ -232,7 +232,7 @@ def test_failed_verification_writes_nothing(*, mirror: Mirror) -> None:
     broken = PYPROJECT_TEMPLATE.format(version="2026.8.16").replace(
         'version = "2026.8.16"',
         'version="2026.8.16"',
-        1,
+        count=1,
     )
     pyproject.write_text(data=broken)
     readme_before = readme.read_text()
