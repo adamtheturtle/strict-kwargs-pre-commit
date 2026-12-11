@@ -85,8 +85,12 @@ jobs:
           enable-cache: true
           cache-dependency-glob: '**/pyproject.toml'
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
       - name: Install pre-commit
-        run: uv tool install pre-commit
+        run: uv tool install --python 3.13 pre-commit
 
       - name: Run the hook against a throwaway consumer project
         shell: bash
