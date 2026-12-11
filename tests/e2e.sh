@@ -7,7 +7,7 @@
 # build the package, that the wheel resolves from PyPI, and that the `entry:`
 # actually invokes strict-kwargs correctly.
 #
-# Usage: tests/e2e.sh   (needs `pre-commit` and `git` on PATH)
+# Usage: tests/e2e.sh   (needs Python 3.13, `pre-commit`, and `git` on PATH)
 set -euo pipefail
 
 mirror="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,6 +26,7 @@ repos:
     rev: $rev
     hooks:
       - id: strict-kwargs
+        language_version: python3.13
 EOF
 
 cat > pyproject.toml <<'EOF'
