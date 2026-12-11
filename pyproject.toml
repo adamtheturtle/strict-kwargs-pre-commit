@@ -30,7 +30,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
-    "strict-kwargs==2026.12.7.post3",
+    "strict-kwargs==2026.12.7.post4",
 ]
 urls.Source = "https://github.com/adamtheturtle/strict-kwargs-pre-commit"
 urls.Upstream = "https://github.com/adamtheturtle/strict-kwargs"
