@@ -13,7 +13,7 @@ requires = [ "setuptools>=61" ]
 
 [project]
 name = "strict-kwargs-pre-commit"
-version = "2026.12.7.post3"
+version = "2026.12.12"
 description = "A pre-commit mirror of strict-kwargs (installs the published PyPI wheel; no Rust toolchain needed)."
 readme = "README.md"
 license = { text = "MIT" }
@@ -28,7 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
-    "strict-kwargs==2026.12.7.post4",
+    "strict-kwargs==2026.12.12",
 ]
 urls.Source = "https://github.com/adamtheturtle/strict-kwargs-pre-commit"
 urls.Upstream = "https://github.com/adamtheturtle/strict-kwargs"
