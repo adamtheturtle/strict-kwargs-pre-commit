@@ -77,8 +77,6 @@ lint.ignore = [
     # makes short scripts harder to follow, not easier.
     "EM101",
     "EM102",
-    # Assertions are how tests assert.
-    "S101",
     # `update.py` is a CLI: stdout and stderr are its interface.
     "T201",
     "TRY003",
@@ -86,7 +84,7 @@ lint.ignore = [
 # Tests reach into private helpers deliberately; stub callables must accept
 # the arguments of what they replace without using them; the suite is not a
 # package.
-lint.per-file-ignores."tests/*" = [ "ARG001", "INP001", "PLR2004", "SLF001", "TC003" ]
+lint.per-file-ignores."tests/*" = [ "ARG001", "INP001", "PLR2004", "S101", "SLF001", "TC003" ]
 lint.external = [ "NOD" ]
 lint.flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
 
