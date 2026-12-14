@@ -183,7 +183,6 @@ def _yank_reason(*, files: list[_PyPIFile]) -> str:
     for file in files:
         reason = file.get("yanked_reason")
         if reason:
-            assert isinstance(reason, str)
             return reason
     return "no reason given"
 
