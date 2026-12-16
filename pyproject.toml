@@ -38,7 +38,7 @@ urls.Upstream = "https://github.com/adamtheturtle/strict-kwargs"
 dev = [
     "karva==0.0.1a14",
     "mypy==2.4.1",
-    "mypy-pytest-parametrize==2026.10.5.1",
+    "mypy-pytest-parametrize==2026.12.12",
     "no-defaults==2026.9.1",
     "no-tuple-returns==2026.12.7",
     "patch-linter==1.0.0",
