@@ -43,7 +43,7 @@ dev = [
     "no-tuple-returns==2026.12.16",
     "patch-linter==1.0.0",
     "pydoclint==0.12.0",
-    "pyproject-fmt==2.31.4",
+    "pyproject-fmt==2.31.5",
 ]
 # The prek hook installs only this group to run Fixit without the dev dependencies.
 fixit = [ "fixit==2.2.1" ]
