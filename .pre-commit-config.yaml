@@ -26,7 +26,7 @@ repos:
         name: Format multiline strings with dedent
         entry: uv run --isolated --python 3.14 --only-group format-dedent format-dedent --add-dedent --write --keyword-argument --line-length 88
         language: python
-        additional_dependencies: [uv==0.13.10]
+        additional_dependencies: [uv==0.14.0]
         types: [python]
         files: '\.py$'
 
@@ -64,28 +64,28 @@ repos:
         name: Format pyproject.toml
         entry: uv run --group=dev pyproject-fmt
         language: python
-        additional_dependencies: [uv==0.13.10]
+        additional_dependencies: [uv==0.14.0]
         types: [toml]
         files: '^pyproject\.toml$'
       - id: patch-linter
         name: Check tests for patching
         entry: uv run --group=dev patch-linter
         language: python
-        additional_dependencies: [uv==0.11.7]
+        additional_dependencies: [uv==0.14.0]
         types: [python]
         stages: [pre-commit]
       - id: no-defaults
         name: no-defaults
         entry: uv run --group dev no-defaults
         language: python
-        additional_dependencies: [uv==0.11.7]
+        additional_dependencies: [uv==0.14.0]
         types: [python]
         require_serial: true
       - id: no-tuple-returns
         name: no-tuple-returns
         entry: uv run --group=dev no-tuple-returns
         language: python
-        additional_dependencies: [uv==0.11.7]
+        additional_dependencies: [uv==0.14.0]
         files: '^(?:update\.py$)'
         types_or: [python, pyi]
         stages: [pre-commit]
@@ -103,7 +103,7 @@ repos:
         name: mypy
         entry: uv run --group dev -m mypy
         language: python
-        additional_dependencies: [uv==0.11.7]
+        additional_dependencies: [uv==0.14.0]
         pass_filenames: false
         types_or: [python, toml]
 
@@ -114,7 +114,7 @@ repos:
         entry: "uv run --group=dev pydoclint update.py"
         language: "python"
         pass_filenames: false
-        additional_dependencies: ["uv==0.11.7"]
+        additional_dependencies: ["uv==0.14.0"]
         stages: ["pre-commit"]
 
   - repo: local
@@ -124,5 +124,5 @@ repos:
         entry: uv run --isolated --only-group fixit fixit lint update.py
         language: python
         pass_filenames: false
-        additional_dependencies: ["uv==0.11.7"]
+        additional_dependencies: ["uv==0.14.0"]
         stages: [pre-commit]
